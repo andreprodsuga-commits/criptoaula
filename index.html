@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CriptoAula · Simulador de trading y P2P</title>
+<style>
+:root{--bg:#f4f5fb;--cd:#fff;--tx:#1a1d29;--mu:#667085;--ac:#6c4cf5;--up:#0a9d5c;--dn:#d6334a;--bd:#e2e5ef;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1117;--cd:#1a1d29;--tx:#eef0f7;--mu:#9aa3b5;--ac:#9b86ff;--bd:#2a2e3d;--up:#2fd08a;--dn:#ff6b81}}
+:root[data-theme="dark"]{--bg:#0f1117;--cd:#1a1d29;--tx:#eef0f7;--mu:#9aa3b5;--ac:#9b86ff;--bd:#2a2e3d;--up:#2fd08a;--dn:#ff6b81}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:12px}
+.cd{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:10px 0}
+h1{font-size:20px;margin:6px 0}h2{font-size:16px;margin:0 0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+button{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:600;cursor:pointer}
+button.s{background:transparent;color:var(--tx);border:1px solid var(--bd)}button.d{background:var(--dn)}button.g{background:var(--up)}
+button:disabled{opacity:.4;cursor:not-allowed}
+input{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);width:100%}
+.tabs{display:flex;gap:6px;overflow-x:auto}.tabs button{flex:1;white-space:nowrap}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mu);font-size:13px}
+.bar{height:10px;background:var(--bd);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);transition:width .4s}
+.big{font-size:26px;font-weight:800}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.news{border-left:4px solid var(--ac)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 6px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+.lock{opacity:.5}.pill{background:var(--bd);border-radius:99px;padding:2px 9px;font-size:12px}
+.ok{border-color:var(--up)!important}.bad{border-color:var(--dn)!important}
+</style></head><body><main id="app"><div class="cd">Cargando…</div></main>
+<script>
+const DB_URL="PEGA_AQUI_LA_URL_DE_FIREBASE",ADMIN_PIN="1234";
+function FB(){const u=DB_URL.replace(/\/$/,"")+"/players",nrm=v=>Object.assign({h:{},cost:{}},v);
+return{collection:()=>({doc:id=>({get:async()=>{const v=await(await fetch(`${u}/${id}.json`)).json();return{exists:!!v,data:()=>nrm(v)}},
+set:d=>fetch(`${u}/${id}.json`,{method:"PUT",body:JSON.stringify(d)}),delete:()=>fetch(`${u}/${id}.json`,{method:"DELETE"})}),
+onSnapshot:cb=>{const go=async()=>{try{const v=await(await fetch(u+".json")).json()||{};cb({docs:Object.entries(v).map(([id,d])=>({id,data:()=>nrm(d)}))})}catch(e){}};go();return setInterval(go,3000)}})}}
+const LV=[[0,"Aprendiz 🌱"],[0,"Trader 📈"],[0,"Analista 🔍"],[0,"Experto 🧠"],[0,"Inversor 💼"],[0,"Estratega ♟️"],[0,"Veterano 🛡️"],[0,"Cabeza Fría 🧊"],[0,"Profesional 🏅"],[0,"Leyenda Cripto 👑"]];
+const COINS=[{s:"USDT",n:"Dólar digital (estable)",b:1,v:.002,lv:1,k:1},{s:"BTC",n:"Bitcoin",b:60000,v:.03,lv:1,k:2},{s:"ETH",n:"Ethereum",b:3000,v:.05,lv:2,k:3},{s:"SOL",n:"Solana",b:150,v:.08,lv:3,k:4},{s:"DOGE",n:"Dogecoin (muy volátil)",b:.15,v:.16,lv:4,k:5},{s:"MEME",n:"Moneda meme (riesgo extremo)",b:.8,v:.24,lv:7,k:6}];
+const NEWS=[["BTC",1,"🏦 Un banco grande anuncia que comprará Bitcoin."],["ETH",-1,"⚠️ Fallo técnico en una app de Ethereum."],["SOL",1,"🚀 Nueva alianza para Solana."],["DOGE",1,"🐶 Un famoso tuitea sobre Dogecoin (¡cuidado con el humo!)."],["BTC",-1,"📉 Un país prohíbe el minado de cripto."],["DOGE",-1,"💥 La burbuja de Dogecoin se desinfla."],["MEME",1,"🐸 La moneda meme se vuelve viral en redes."],["MEME",-1,"🧨 Dueños grandes venden la moneda meme de golpe."]];
+const P2P=[
+{q:"Un comprador dice: «Ya pagué» y te envía una captura de pantalla del comprobante. Tu app bancaria aún no muestra el dinero.",a:["Liberar las cripto, la captura es prueba","Esperar a ver el dinero en MI cuenta antes de liberar","Pedirle más capturas"],c:1,w:"Las capturas se falsifican fácilmente. Solo libera cuando el dinero esté realmente en tu cuenta."},
+{q:"El vendedor te pide pagar a la cuenta de OTRA persona («es mi primo») y salir de la plataforma por WhatsApp.",a:["Pagar, se ve amable","Rechazar: pagos a terceros y fuera de la plataforma son señal de estafa","Pagar solo la mitad"],c:1,w:"El pago debe salir de tu cuenta a la del vendedor dentro de la plataforma, con su protección (escrow)."},
+{q:"Dos ofertas de USDT: A) precio 2% mejor, 3 operaciones, 60% de éxito. B) precio normal, 900 operaciones, 99% de éxito.",a:["La A, es más barata","La B, la reputación pesa más que el ahorro","Ninguna, nunca comprar"],c:1,w:"Un precio demasiado bueno + poca reputación = riesgo. Mira historial y calificaciones."},
+{q:"Alguien te dice: «Dame tu clave o código de verificación para ayudarte a recuperar tu cuenta».",a:["Dárselo, parece soporte","Nunca compartir claves ni códigos con nadie","Darle solo el código"],c:1,w:"Ningún soporte real pide tu clave ni códigos. Es ingeniería social."},
+{q:"Te prometen duplicar tu dinero en 24 h si «invertís» con un grupo de Telegram.",a:["Invertir poco para probar","Ignorar y denunciar: es un esquema Ponzi/estafa","Invitar a mis amigos"],c:1,w:"Las ganancias garantizadas no existen. Si suena demasiado bueno, probablemente es estafa."},
+{q:"Eres vendedor. El comprador pide que liberes las cripto «urgente» porque «se acaba el tiempo» y dice que ya pagó.",a:["Liberar rápido para no perder la venta","Verificar el pago en tu cuenta sin dejarte presionar","Cancelar y devolver sin revisar"],c:1,w:"La presión y la urgencia son tácticas típicas del estafador. Verifica con calma."},
+{q:"Un «asesor» te escribe por redes: su «bot» garantiza 5% diario si le envías tus cripto a su billetera.",a:["Probar con poco dinero","Rechazar: no hay ganancias garantizadas y enviar a billeteras ajenas es perder el control","Pedirle capturas de sus ganancias"],c:1,w:"Las capturas se inventan. Nunca envíes tus cripto a un desconocido que promete rendimientos fijos."},
+{q:"Te llega un correo: «Tu cuenta será bloqueada, verifícala aquí». La página se ve idéntica a tu plataforma.",a:["Ingresar rápido para no perder la cuenta","No usar el enlace: entrar escribiendo la dirección oficial yo mismo (phishing)","Responder el correo con mi clave"],c:1,w:"El phishing copia páginas reales. Entra siempre por la dirección oficial o la app."},
+{q:"¿Cómo proteges mejor tu cuenta y tus cripto?",a:["Compartir mi clave con un amigo de confianza","Verificación en dos pasos y frase de recuperación guardada offline, sin compartirla","Guardar la frase de recuperación en una foto del celular"],c:1,w:"Quien tiene tu frase de recuperación tiene tu dinero. Guárdala fuera de internet."},
+{q:"Un token sube 300% en un día y todos dicen «compra ya o te lo pierdes» (FOMO).",a:["Comprar con todo mi dinero ya","Investigar primero y, si invierto, usar solo una parte pequeña","Pedir prestado para comprar más"],c:1,w:"Las subidas locas suelen caer igual de rápido. Nunca inviertas dinero que no puedes perder."}];
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $f=(n,d=2)=>n.toLocaleString("es",{minimumFractionDigits:d,maximumFractionDigits:d});
+const H=i=>{let x=Math.sin(i*12.9898)*43758.5453;return x-Math.floor(x)};
+const tick=()=>Math.floor(Date.now()/2000);
+function price(c,t){let e=Math.floor(t/40),n=NEWS[e%NEWS.length],ef=n[0]===c.s?n[1]*c.v*3*Math.sin(Math.PI*(t%40)/40):0;
+return c.b*(1+c.v*(1.2*Math.sin(t/9+c.k)+1.8*Math.sin(t/23+2*c.k)+(H(t*c.k)-.5)*.6)+ef)}
+let viewAdm=false,S=null,db=null,user=null,uid="local",admin=false,all=[],tab="m",p2p=null,sel=null,toast="";
+const lvl=()=>Math.min((S?.cl||0)+1,10);
+const net=(p,t=tick())=>p.cash+COINS.reduce((s,c)=>s+(p.h?.[c.s]||0)*price(c,t),0);
+async function save(){if(!db||!S)return;S.lv=lvl(S.xp);S.last=Date.now();try{await db.collection("players").doc(uid).set(S)}catch(e){toast="⚠️ No se pudo guardar"}}
+function gain(xp,msg){S.xp+=xp;toast=`+${xp} pts · ${msg}`;adv();save();render()}
+function buy(s,usd){const c=COINS.find(x=>x.s===s),p=price(c,tick());usd=Math.min(usd,S.cash);if(usd<1)return;const fee=usd*.005,q=(usd-fee)/p;S.cash-=usd;S.h[s]=(S.h[s]||0)+q;S.cost=S.cost||{};S.cost[s]=(S.cost[s]||0)+usd-fee;S.buys=(S.buys||0)+1;S.trades++;gain(10,`compraste ${$f(q,4)} ${s} (comisión $${$f(fee)})`)}
+function sell(s,f){const c=COINS.find(x=>x.s===s),p=price(c,tick()),q=(S.h[s]||0)*f;if(q<=0)return;const usd=q*p*.995,avg=(S.cost?.[s]||0)*f;S.cost[s]=(S.cost[s]||0)-avg;S.h[s]-=q;S.cash+=usd;S.trades++;const w=usd>avg;if(w)S.wins=(S.wins||0)+1;gain(w?30:10,w?`¡ganancia de $${$f(usd-avg)}! 🤑`:`vendiste con pérdida de $${$f(avg-usd)}`)}
+const RT=[["Tu primera inversión",[["Compra una criptomoneda",s=>(s.buys||0)>=1,s=>Math.min(s.buys||0,1)+"/1"],["Acierta 2 casos P2P",s=>s.p2pOk>=2,s=>Math.min(s.p2pOk,2)+"/2"]],"Aprende lo básico: compra y protégete de estafas."],
+["Tu primera ganancia",[["Vende con ganancia",s=>(s.wins||0)>=1,s=>Math.min(s.wins||0,1)+"/1"],["Acierta 3 casos P2P",s=>s.p2pOk>=3,s=>Math.min(s.p2pOk,3)+"/3"]],"Compra barato, vende caro (ojo con la comisión)."],
+["Diversifica",[["Ten 3 monedas distintas a la vez",s=>Object.values(s.h||{}).filter(q=>q>1e-9).length>=3,s=>Math.min(Object.values(s.h||{}).filter(q=>q>1e-9).length,3)+"/3"],["Patrimonio de $1.030",s=>net(s)>=1030,s=>"$"+$f(net(s),0)],["Acierta 4 casos P2P",s=>s.p2pOk>=4,s=>Math.min(s.p2pOk,4)+"/4"]],"No pongas todos los huevos en la misma canasta."],
+["Maneja el riesgo",[["Vende con ganancia 3 veces",s=>(s.wins||0)>=3,s=>Math.min(s.wins||0,3)+"/3"],["Patrimonio de $1.100",s=>net(s)>=1100,s=>"$"+$f(net(s),0)],["Acierta 5 casos P2P",s=>s.p2pOk>=5,s=>Math.min(s.p2pOk,5)+"/5"]],"Ya hay monedas muy volátiles: ganar sin perder lo ganado."],
+["Inversor constante",[["Vende con ganancia 5 veces",s=>(s.wins||0)>=5,s=>Math.min(s.wins||0,5)+"/5"],["Patrimonio de $1.200",s=>net(s)>=1200,s=>"$"+$f(net(s),0)],["Acierta 6 casos P2P",s=>s.p2pOk>=6,s=>Math.min(s.p2pOk,6)+"/6"]],"Constancia y estrategia."],
+["Estrategia sólida",[["Vende con ganancia 7 veces",s=>(s.wins||0)>=7,s=>Math.min(s.wins||0,7)+"/7"],["Patrimonio de $1.300",s=>net(s)>=1300,s=>"$"+$f(net(s),0)],["Acierta 8 casos P2P",s=>s.p2pOk>=8,s=>Math.min(s.p2pOk,8)+"/8"]],"Ya no basta la suerte: necesitas un plan."],
+["Domina la volatilidad",[["Ten 4 monedas distintas a la vez",s=>Object.values(s.h||{}).filter(q=>q>1e-9).length>=4,s=>Math.min(Object.values(s.h||{}).filter(q=>q>1e-9).length,4)+"/4"],["Vende con ganancia 9 veces",s=>(s.wins||0)>=9,s=>Math.min(s.wins||0,9)+"/9"],["Acierta 10 casos P2P",s=>s.p2pOk>=10,s=>Math.min(s.p2pOk,10)+"/10"]],"Aparece la moneda meme: enorme riesgo, enorme movimiento."],
+["Cabeza fría",[["80% de aciertos P2P (mínimo 10 casos)",s=>s.p2pN>=10&&s.p2pOk/s.p2pN>=.8,s=>s.p2pN?Math.round(s.p2pOk/s.p2pN*100)+"% ("+s.p2pN+" casos)":"0%"],["Patrimonio de $1.400",s=>net(s)>=1400,s=>"$"+$f(net(s),0)],["Vende con ganancia 12 veces",s=>(s.wins||0)>=12,s=>Math.min(s.wins||0,12)+"/12"]],"Los errores en P2P cuestan: la precisión importa."],
+["Profesional",[["Patrimonio de $1.550",s=>net(s)>=1550,s=>"$"+$f(net(s),0)],["Vende con ganancia 15 veces",s=>(s.wins||0)>=15,s=>Math.min(s.wins||0,15)+"/15"],["Acierta 14 casos P2P",s=>s.p2pOk>=14,s=>Math.min(s.p2pOk,14)+"/14"]],"Consistencia: ganar una y otra vez, no una sola vez."],
+["Leyenda cripto",[["Patrimonio de $1.700",s=>net(s)>=1700,s=>"$"+$f(net(s),0)],["Vende con ganancia 20 veces",s=>(s.wins||0)>=20,s=>Math.min(s.wins||0,20)+"/20"],["85% de aciertos P2P (mínimo 15 casos)",s=>s.p2pN>=15&&s.p2pOk/s.p2pN>=.85,s=>s.p2pN?Math.round(s.p2pOk/s.p2pN*100)+"% ("+s.p2pN+" casos)":"0%"]],"El reto definitivo: rentabilidad y seguridad a la vez."]];
+function goalsHTML(){const c=S.cl||0;if(c>=RT.length)return "<h2>🏆 ¡Completaste todos los retos!</h2><div class='mu'>Eres una Leyenda Cripto.</div>";const r=RT[c];return `<h2>🎯 Reto ${c+1} de ${RT.length}: ${r[0]}</h2><div class="mu">${r[2]}</div>`+r[1].map(g=>{const k=g[1](S);return `<div class="row"><span>${k?"✅":"⬜"} ${g[0]}</span><b class="${k?"up":""}">${g[2](S)}</b></div>`}).join("")}
+function adv(){S.cl=S.cl||0;let up=false;while(S.cl<RT.length&&RT[S.cl][1].every(g=>g[1](S))){S.cl++;up=true}if(up)toast=S.cl>=RT.length?"🏆 ¡Completaste TODOS los retos!":`🎉 ¡Reto superado! Ahora eres nivel ${lvl()}: ${LV[lvl()-1][1]}. Se desbloquean nuevas monedas.`;return up}
+setInterval(()=>{if(!S)return;if(adv()){save();render();return}const g=$("#goals");if(g)g.innerHTML=goalsHTML()},2000);
+function pick(){let n;do{n=P2P[Math.floor(Math.random()*P2P.length)]}while(n===p2p);p2p=n;sel=null}
+function ans(i){if(sel!==null)return;sel=i;S.p2pN++;const ok=i===p2p.c;if(ok){S.p2pOk++;gain(30,"¡decisión segura!")}else gain(5,"aprendiste del error")}
+function head(){const l=lvl(),n=net(S);
+return `<div class="cd"><div class="row"><div><h1>👋 ${esc(S.name)}</h1><span class="pill">Nivel ${l} · ${LV[l-1][1]}</span></div><div style="text-align:right"><div class="mu">Patrimonio</div><div class="big ${n>=1000?"up":"dn"}" id="nw">$${$f(n)}</div></div></div>
+<div class="mu">Efectivo: $${$f(S.cash)}</div></div><div class="cd news" id="goals">${goalsHTML()}</div>${toast?`<div class="cd news">${toast}</div>`:""}`}
+function spark(c,t){const pts=[];for(let i=39;i>=0;i--)pts.push(price(c,t-i));const mn=Math.min(...pts),mx=Math.max(...pts)||1,r=(mx-mn)||1;
+return pts.map((p,i)=>`${i*5},${40-(p-mn)/r*38}`).join(" ")}
+function market(){const t=tick(),l=lvl(S.xp),n=NEWS[Math.floor(t/40)%NEWS.length];
+return `<div class="cd news"><b>📰 Noticia:</b> ${n[2]}<div class="mu">Los precios son iguales para todos los jugadores. ¡Reacciona antes que tus compañeros!</div></div><div class="g2">`+COINS.map(c=>{const p=price(c,t),p0=price(c,t-15),ch=(p/p0-1)*100,q=S.h[c.s]||0;
+if(c.lv>l)return `<div class="cd lock"><h2>🔒 ${c.s}</h2><div class="mu">Se desbloquea en el nivel ${c.lv}</div></div>`;
+return `<div class="cd"><div class="row"><h2>${c.s} <span class="mu">${c.n}</span></h2><b id="p-${c.s}">$${$f(p,p<1?4:2)}</b></div>
+<svg viewBox="0 0 195 42" width="100%" height="60" preserveAspectRatio="none"><polyline id="l-${c.s}" fill="none" stroke="${ch>=0?"var(--up)":"var(--dn)"}" stroke-width="2" points="${spark(c,t)}"/></svg>
+<div class="mu">Tienes: ${$f(q,4)} ${c.s} ≈ $<span id="v-${c.s}">${$f(q*p)}</span></div><div class="row" style="margin-top:8px"><button class="g" onclick="buy('${c.s}',100)">Comprar $100</button><button class="g" onclick="buy('${c.s}',500)">$500</button><button class="d" onclick="sell('${c.s}',.5)">Vender ½</button><button class="d" onclick="sell('${c.s}',1)">Todo</button></div></div>`}).join("")+`</div><div class="mu">Cada operación cuesta 0,5% de comisión: ¡operar sin pensar sale caro!</div>`}
+function p2pView(){if(!p2p)pick();const done=sel!==null;
+return `<div class="cd"><h2>🤝 Mercado P2P: ¿qué harías?</h2><p class="mu">Precisión: ${S.p2pN?Math.round(S.p2pOk/S.p2pN*100):0}% (${S.p2pOk}/${S.p2pN})</p><p><b>${p2p.q}</b></p>`+p2p.a.map((o,i)=>`<button class="opt ${done?(i===p2p.c?"ok":i===sel?"bad":""):""}" ${done?"disabled":""} onclick="ans(${i})">${o}</button>`).join("")+(done?`<p>${sel===p2p.c?"✅ <b>¡Correcto!</b>":"❌ <b>Cuidado.</b>"} ${p2p.w}</p><button onclick="pick();render()">Siguiente caso →</button>`:"")+`</div>`}
+function board(){const t=tick(),rows=[...all].sort((a,b)=>net(b,t)-net(a,t));
+return `<div class="cd"><h2>🏆 Ranking en vivo</h2><div class="tw"><table><tr><th>#</th><th>Jugador</th><th>Nivel</th><th>Patrimonio</th><th>%</th></tr>`+rows.map((p,i)=>{const n=net(p,t),g=(n/1000-1)*100;return `<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td>${esc(p.name)}${p.id===uid?" (tú)":""}</td><td>${p.lv||1}</td><td>$${$f(n)}</td><td class="${g>=0?"up":"dn"}">${$f(g,1)}%</td></tr>`}).join("")+`</table></div>${db?"":'<p class="mu">Modo local: abre el enlace con tu cuenta para competir.</p>'}</div>`}
+function adminView(){const t=tick(),rows=[...all].sort((a,b)=>net(b,t)-net(a,t)),tot=all.reduce((s,p)=>s+p.p2pN,0),ok=all.reduce((s,p)=>s+p.p2pOk,0);
+return `<div class="cd"><h2>🛠️ Panel del administrador</h2><div class="row"><span>👥 ${all.length} jugadores</span><span>🔁 ${all.reduce((s,p)=>s+p.trades,0)} operaciones</span><span>🤝 P2P acertado: ${tot?Math.round(ok/tot*100):0}%</span></div></div>
+${xpBoard()}
+<div class="cd tw"><div class="mu">Detalle (ordenado por patrimonio)</div><table><tr><th>Jugador</th><th>Nivel</th><th>XP</th><th>Patrimonio</th><th>Ops</th><th>P2P</th><th>Activo</th></tr>`+rows.map(p=>{const m=Math.round((Date.now()-(p.last||0))/60000);return `<tr><td>${esc(p.name)}</td><td>${p.lv||1}</td><td>${p.xp}</td><td>$${$f(net(p,t))}</td><td>${p.trades}</td><td>${p.p2pN?Math.round(p.p2pOk/p.p2pN*100)+"%":"–"}</td><td class="${m>10?"dn":"up"}">${m<1?"ahora":"hace "+m+" min"}</td></tr>`}).join("")+`</table></div>
+<div class="cd"><div id="rst"><button class="s" onclick="$('#rst').innerHTML='¿Borrar TODAS las partidas? <button class=d onclick=wipe()>Sí, reiniciar</button> <button class=s onclick=render()>No</button>'">🔄 Reiniciar competencia</button></div></div>`}
+function xpBoard(){const r=[...all].sort((a,b)=>b.xp-a.xp||b.trades-a.trades),mx=Math.max(1,...r.map(p=>p.xp));
+return `<div class="cd"><h2>⭐ Ranking por puntos (XP)</h2><div class="mu">Quién lleva más puntos y cuántos le lleva de ventaja al siguiente.</div>`+(r.length?r.map((p,i)=>{const q=r[i-1],d=q?q.xp-p.xp:0,tx=i===0?(r[1]?`👑 líder · +${p.xp-r[1].xp} sobre ${esc(r[1].name)}`:"👑 líder"):(d===0?`🤝 empatado con ${esc(q.name)}`:`−${d} pts vs ${esc(q.name)}`);
+return `<div style="margin:10px 0"><div class="row"><b>${["🥇","🥈","🥉"][i]||i+1+"."} ${esc(p.name)}</b><span><b>${p.xp} XP</b> · Nivel ${p.lv||1}</span></div><div class="bar"><i style="width:${p.xp/mx*100}%"></i></div><div class="mu">${tx}</div></div>`}).join(""):"<p class='mu'>Aún no hay jugadores.</p>")+`</div>`}
+let watching=false;
+function watch(){if(!db||watching)return;watching=true;db.collection("players").onSnapshot(q=>{all=q.docs.map(d=>({...d.data(),id:d.id}));if(admin&&(tab==="r"||tab==="a"||(!S&&viewAdm)))render()})}
+function pinForm(){return `<div class="cd"><h2>🛠️ Administrador</h2><input id="pin" type="password" placeholder="Clave de administrador"><div id="pe" class="dn" style="margin:6px 0"></div><button onclick="chkPin()">Entrar</button></div>`}
+function chkPin(){if($("#pin").value===ADMIN_PIN){admin=true;watch();render()}else $("#pe").textContent="Clave incorrecta"}
+async function wipe(){for(const p of all)try{await db.collection("players").doc(p.id).delete()}catch(e){}if(S){S={...S,cash:1000,h:{},cost:{},xp:0,cl:0,buys:0,wins:0,trades:0,p2pOk:0,p2pN:0};await save()}toast="Competencia reiniciada";render()}
+function render(){if(!S&&viewAdm){$("#app").innerHTML=`<div class="cd row"><h1>🛠️ Panel del administrador</h1><button class="s" onclick="viewAdm=false;render()">← Volver</button></div>`+(admin?adminView():pinForm());return}if(!S){$("#app").innerHTML=`<div class="cd"><h1>🪙 CriptoAula</h1><p>Simulador de trading y P2P. Empiezas con <b>$1.000 virtuales</b>. ¡Supera los retos para subir de nivel!</p><input id="nm" maxlength="20" placeholder="Tu nombre o apodo"><br><br><button onclick="start()">Empezar a jugar</button><br><br><button class="s" onclick="viewAdm=true;render()">🛠️ Administrador</button></div>`;return}
+const tabs=[["m","📈 Mercado"],["p","🤝 P2P"]];tabs.push(["a","🛠️ Admin"]);
+$("#app").innerHTML=head()+`<div class="tabs">`+tabs.map(x=>`<button class="${tab===x[0]?"":"s"}" onclick="tab='${x[0]}';toast='';render()">${x[1]}</button>`).join("")+`</div>`+(tab==="m"?market():tab==="p"?p2pView():tab==="r"?board():(admin?adminView():pinForm()))}
+function start(){const n=$("#nm").value.trim();if(!n)return;S={name:n,cash:1000,h:{},cost:{},xp:0,trades:0,p2pOk:0,p2pN:0};all=all.filter(p=>p.id!==uid);all.push({...S,id:uid});save();render()}
+setInterval(()=>{if(!S||tab!=="m")return;const t=tick();COINS.forEach(c=>{const e=$("#p-"+c.s);if(!e)return;const p=price(c,t);e.textContent="$"+$f(p,p<1?4:2);$("#l-"+c.s).setAttribute("points",spark(c,t));$("#v-"+c.s).textContent=$f((S.h[c.s]||0)*p)});$("#nw").textContent="$"+$f(net(S,t))},2000);
+setInterval(()=>{if(admin&&((S&&(tab==="r"||tab==="a"))||(!S&&viewAdm)))render()},4000);
+(async()=>{try{try{uid=localStorage.cid||(localStorage.cid="p"+Math.random().toString(36).slice(2,10))}catch(e){uid="p"+Math.random().toString(36).slice(2,10)}
+if(location.hash==="#admin"){admin=prompt("Clave de administrador:")===ADMIN_PIN}
+if(DB_URL.startsWith("https://"))db=FB()}catch(e){}
+if(db){try{const d=await db.collection("players").doc(uid).get();if(d.exists)S=d.data()}catch(e){}
+if(admin)try{db.collection("players").onSnapshot(s=>{all=s.docs.map(d=>({...d.data(),id:d.id}));if(tab==="r"||tab==="a")render()})}catch(e){}}
+render()})();
+</script></body></html>
